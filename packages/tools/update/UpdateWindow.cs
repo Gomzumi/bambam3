@@ -776,7 +776,7 @@ namespace MeGUI
             else if (this.Location.X + this.Size.Width > iScreenWidth)
                 this.Location = new Point(iScreenWidth - this.Size.Width, this.Location.Y);
 
-            if (OSInfo.IsWindowsVistaOrNewer)
+            if (OSInfo.IsWindowsVistaOrNewer && !MeGUI.core.gui.ThemeManager.IsDark) // dark: native theme set by the theme engine
                 OSInfo.SetWindowTheme(listViewDetails.Handle, "explorer", null);
         }
         #endregion
@@ -838,9 +838,9 @@ namespace MeGUI
             foreach (ListViewItem item in listViewDetails.Items)
             {
                 if (item.Index % 2 != 0)
-                    item.BackColor = Color.White;
+                    item.BackColor = MeGUI.core.gui.ThemeManager.ListRowBack(Color.White, false);
                 else
-                    item.BackColor = Color.FromArgb(255, 225, 235, 255);
+                    item.BackColor = MeGUI.core.gui.ThemeManager.ListRowBack(Color.FromArgb(255, 225, 235, 255), true);
             }
         }
 
@@ -875,9 +875,9 @@ namespace MeGUI
             foreach (ListViewItem item in listViewDetails.Items)
             {
                 if (item.Index % 2 != 0)
-                    item.BackColor = Color.White;
+                    item.BackColor = MeGUI.core.gui.ThemeManager.ListRowBack(Color.White, false);
                 else
-                    item.BackColor = Color.FromArgb(255, 225, 235, 255);
+                    item.BackColor = MeGUI.core.gui.ThemeManager.ListRowBack(Color.FromArgb(255, 225, 235, 255), true);
             }
         }
 

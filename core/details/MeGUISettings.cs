@@ -63,6 +63,8 @@ namespace MeGUI
                        fdkAacPath, httpproxyaddress, httpproxyport, httpproxyuid, httpproxypwd, defaultOutputDir, exhalePath,
                        appendToForcedStreams, lastUsedOneClickFolder, lastUpdateServer, chapterCreatorSortString, muxInputPath, muxOutputPath,
                        qaacPath;
+        private ThemeMode themeMode = ThemeMode.System;
+        private bool playerShowOsd = true;
         private bool autoForceFilm, autoOpenScript, bUseQAAC, bUseDGIndexNV, bUseDGIndexIM, bInput8Bit,
                      overwriteStats, keep2of3passOutput, autoUpdate, deleteIntermediateFiles, workerAutoStart,
                      deleteAbortedOutput, openProgressWindow, bEac3toAutoSelectStreams, bUseFDKAac, bVobSubberKeepAll,
@@ -72,6 +74,7 @@ namespace MeGUI
                      bVobSubberExtractForced, bVobSubberShowAll, bUsex64Tools, bShowDebugInformation, bEac3toDefaultToHD,
                      bEac3toEnableEncoder, bEac3toEnableDecoder, bEac3toEnableCustomOptions, bFirstUpdateCheck,
                      bChapterCreatorCounter, bX264AdvancedSettings, bEac3toAddPrefix, workerRemoveJob, bHwdVideoDecoder;
+        private bool bAudioProcessingExpanded;
         private decimal forceFilmThreshold, acceptableFPSError;
         private int nbPasses, autoUpdateServerSubList, minComplexity, updateFormSplitter,
                     maxComplexity, jobColumnWidth, inputColumnWidth, outputColumnWidth, codecColumnWidth,
@@ -506,6 +509,15 @@ namespace MeGUI
             set { bEac3toEnableCustomOptions = value; }
         }
 
+        /// <summary>
+        /// the "Audio processing" expander of the audio profile windows is open (closed by default)
+        /// </summary>
+        public bool AudioProcessingExpanded
+        {
+            get { return bAudioProcessingExpanded; }
+            set { bAudioProcessingExpanded = value; }
+        }
+
         public bool ChapterCreatorCounter
         {
             get { return bChapterCreatorCounter; }
@@ -662,6 +674,24 @@ namespace MeGUI
         {
             get { return alwaysOnTop; }
             set { alwaysOnTop = value; }
+        }
+
+        /// <summary>
+        /// gets / sets whether the video player shows the AviSynth clip information (OSD) on the picture
+        /// </summary>
+        public bool PlayerShowOsd
+        {
+            get { return playerShowOsd; }
+            set { playerShowOsd = value; }
+        }
+
+        /// <summary>
+        /// gets / sets the colour theme (system / dark / light) used by all the MeGUI windows
+        /// </summary>
+        public ThemeMode ThemeMode
+        {
+            get { return themeMode; }
+            set { themeMode = value; }
         }
 
         ///<summary>
