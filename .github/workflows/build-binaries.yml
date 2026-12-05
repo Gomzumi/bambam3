@@ -1,23 +1,26 @@
 name: Build Windows binaries
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - '*'
-  pull_request:
-    branches:
-      - main
+  # Runs only when started by hand from the Actions tab ("Run workflow")
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. 6.6.6.6-7)'
+        required: true
+        type: string
 
 permissions:
   contents: write
 
+# Never let two release runs overlap
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: ${{ matrix.platform }}
-    runs-on: windows-2022
+    runs-on: windows-2025-vs2026
 
     strategy:
       fail-fast: false
@@ -25,14 +28,24 @@ jobs:
       matrix:
         platform: [x64, x86]
 
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+
     steps:
+      - name: Check release tag
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
+            throw "Invalid tag '$env:RELEASE_TAG': use only letters, digits, '.', '_' and '-'."
+          }
+
       - name: Check out source
         uses: actions/checkout@v7
 
       - name: Set up NuGet
-        uses: nuget/setup-nuget@v3
+        uses: nuget/setup-nuget@v4
         with:
-          nuget-version: '7.3'
+          nuget-version: '8.0'
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v3
@@ -50,7 +63,7 @@ jobs:
       - name: Upload Windows ${{ matrix.platform }} binaries
         uses: actions/upload-artifact@v7
         with:
-          name: MeGUI-windows-${{ matrix.platform }}-${{ github.sha }}
+          name: MeGUI-windows-${{ matrix.platform }}
           path: |
             dist/MeGUI_${{ matrix.platform }}/
             !dist/MeGUI_${{ matrix.platform }}/**/*.pdb
@@ -58,32 +71,37 @@ jobs:
           if-no-files-found: error
           retention-days: 60
 
-      # Make a Release when a tag is pushed
+      # Release
       - name: Extract release notes
-        if: github.ref_type == 'tag'
         shell: pwsh
         run: |
           $content = Get-Content 'Changelog.txt' -Raw
           $headers = [regex]::Matches($content, '(?m)^Changelog version[^\r\n]*')
-          $start = $headers[0].Index + $headers[0].Length
-          $end = $headers[1].Index
-          $notes = $content.Substring($start, $end - $start).Trim()
+          if ($headers.Count -ge 2) {
+            $start = $headers[0].Index + $headers[0].Length
+            $notes = $content.Substring($start, $headers[1].Index - $start).Trim()
+          } elseif ($headers.Count -eq 1) {
+            $notes = $content.Substring($headers[0].Index + $headers[0].Length).Trim()
+          } else {
+            $notes = "Build $env:RELEASE_TAG"
+          }
+          $notes += "`n`nCommit: $env:GITHUB_SHA"
           Set-Content -Path 'release-notes.md' -Value $notes -Encoding utf8
 
       - name: Package release
-        if: github.ref_type == 'tag'
         shell: pwsh
         run: |
           Set-Location 'dist/MeGUI_${{ matrix.platform }}'
           $files = Get-ChildItem | Where-Object { $_.PSIsContainer -or $_.Extension -notin @('.pdb', '.xml') }
-          & "$env:ProgramFiles\7-Zip\7z.exe" a -t7z -mx=9 "$env:GITHUB_WORKSPACE\MeGUI-windows-${{ matrix.platform }}_${{ github.ref_name }}.7z" $files.Name
+          & "$env:ProgramFiles\7-Zip\7z.exe" a -t7z -mx=9 "$env:GITHUB_WORKSPACE\MeGUI-windows-${{ matrix.platform }}.7z" $files.Name
           if ($LASTEXITCODE -ne 0) { throw "7-Zip failed." }
 
       - name: Publish GitHub Release
-        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_name }}
-          name: MeGUI ${{ github.ref_name }}
-          files: MeGUI-windows-${{ matrix.platform }}_${{ github.ref_name }}.7z
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: MeGUI ${{ env.RELEASE_TAG }}
+          files: MeGUI-windows-${{ matrix.platform }}.7z
           body_path: release-notes.md
+          make_latest: true
